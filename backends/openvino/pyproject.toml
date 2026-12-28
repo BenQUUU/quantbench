@@ -1,0 +1,14 @@
+[project]
+name = "quantbench-backend-openvino"
+version = "0.1.0"
+description = "Isolated OpenVINO + NNCF worker environment for QuantBench"
+requires-python = ">=3.11"
+dependencies = [
+    "nncf>=2.11.0",
+    "numpy>=1.26.0",
+    "onnx>=1.16.0",
+    "openvino>=2024.3.0",
+]
+
+[tool.uv]
+package = false
