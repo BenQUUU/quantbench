@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "quantbench"
+version = "0.1.0"
+description = "Post-Training Quantization (PTQ) and benchmarking orchestrator for ONNX CV models"
+requires-python = ">=3.11"
+dependencies = [
+    "jinja2>=3.1.4",
+    "numpy>=1.26.0",
+    "onnx>=1.16.0",
+    "onnxruntime>=1.18.0",
+    "pydantic>=2.7.0",
+    "pyyaml>=6.0.1",
+    "typer>=0.12.0",
+]
+
+[project.optional-dependencies]
+simplify = [
+    "onnxsim>=0.4.36",
+]
+
+[project.scripts]
+quantbench = "quantbench.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quantbench"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
