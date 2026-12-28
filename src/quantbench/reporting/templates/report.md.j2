@@ -1,0 +1,49 @@
+# QuantBench Report — `{{ summary.run_name }}`
+
+* **Run ID:** `{{ summary.run_id }}`
+* **Generated at (UTC):** `{{ summary.created_at }}`
+* **ONNX Model:** `{{ summary.model.onnx_path }}` (opset {{ summary.model.opset_version }}, simplified={{ summary.model.simplified }})
+* **Thresholds:** `min_sqnr_db={{ "%.2f"|format(summary.thresholds.min_sqnr_db) }}`, `min_cosine_sim={{ "%.4f"|format(summary.thresholds.min_cosine_sim) }}`
+
+## Host Environment
+
+* **OS:** `{{ summary.environment.os }}`
+* **CPU:** `{{ summary.environment.cpu }}` ({{ summary.environment.cpu_logical_cores }} logical cores)
+* **RAM:** `{{ summary.environment.ram_total_gb if summary.environment.ram_total_gb is not none else "N/A" }} GB`
+* **Python:** `{{ summary.environment.python_version }}`
+{% if summary.environment.gpus -%}
+{% for gpu in summary.environment.gpus -%}
+* **GPU {{ loop.index0 }}:** `{{ gpu.name }}` (Driver `{{ gpu.driver_version }}`, VRAM `{{ gpu.memory_total_mb }} MB`)
+{% endfor -%}
+{% else -%}
+* **GPU:** None detected
+{% endif %}
+{% if summary.reference_fp32.task_metrics -%}
+## Reference FP32 Task Metrics (ONNX Runtime CPU)
+
+{% for k, v in summary.reference_fp32.task_metrics.items() -%}
+* **{{ k }}:** `{{ "%.4f"|format(v) }}`
+{% endfor %}
+{% endif -%}
+## Variant Comparison
+
+| Backend | Version | Precision | p50 [ms] | p95 [ms] | FPS | Speedup vs FP32 | Size [MB] | SQNR mean/min [dB] | CosSim mean/min | Task Metric | Status |
+| :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- | :--- |
+{% for v in summary.variants -%}
+| {{ v.backend }} | {{ v.backend_version }} | {{ v.precision }} | {{ "%.3f"|format(v.benchmark.latency_ms.p50) }} | {{ "%.3f"|format(v.benchmark.latency_ms.p95) if v.benchmark.latency_ms.p95 is not none else "-" }} | {{ "%.2f"|format(v.benchmark.throughput_fps) }} | {{ "%.2fx"|format(v.speedup_vs_fp32) if v.speedup_vs_fp32 is not none else "-" }} | {{ "%.3f"|format(v.benchmark.artifact_size_mb) }} | {{ "%.2f / %.2f"|format(v.tensor_summary.sqnr_mean_db, v.tensor_summary.sqnr_min_db) }} | {{ "%.5f / %.5f"|format(v.tensor_summary.cosine_sim_mean, v.tensor_summary.cosine_sim_min) }} | {{ v.task_metrics_display }} | {{ v.status }} |
+{% endfor %}
+## Per-Output Tensor Metrics & Outliers
+
+{% for v in summary.variants -%}
+### `{{ v.backend }}` (`{{ v.precision }}`, device: `{{ v.device }}`)
+
+{% for out_name, m in v.tensor_metrics.items() -%}
+* **Output `{{ out_name }}`:** SQNR mean=`{{ "%.2f"|format(m.sqnr_mean_db) }} dB`, min=`{{ "%.2f"|format(m.sqnr_min_db) }} dB` (worst sample `#{{ m.worst_sqnr_sample_idx }}`) | CosSim mean=`{{ "%.6f"|format(m.cosine_sim_mean) }}`, min=`{{ "%.6f"|format(m.cosine_sim_min) }}` (worst sample `#{{ m.worst_cosine_sample_idx }}`) | MaxAbsErr=`{{ "%.6f"|format(m.max_abs_err) }}`, MeanAbsErr=`{{ "%.6f"|format(m.mean_abs_err) }}`
+{% endfor -%}
+{% if v.warnings -%}
+{% for w in v.warnings -%}
+* **Warning:** {{ w }}
+{% endfor -%}
+{% endif %}
+{% endfor -%}
+
