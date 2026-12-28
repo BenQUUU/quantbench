@@ -253,6 +253,11 @@ def cmd_benchmark(job: dict[str, Any], out_dir: Path) -> None:
         "-report_folder",
         str(out_dir),
     ]
+    # Enforce true FP32/FP16 execution; otherwise OpenVINO CPU defaults to BF16 on Xeon/EPYC.
+    if job["precision"] == "fp32":
+        cmd.extend(["-infer_precision", "f32"])
+    elif job["precision"] == "fp16":
+        cmd.extend(["-infer_precision", "f16"])
     if warmup_ms <= 0:
         cmd.append("-no_warmup")
 
@@ -306,7 +311,12 @@ def cmd_infer(job: dict[str, Any], out_dir: Path) -> None:
     core = ov.Core()
     model = core.read_model(xml_path)
     device = str(job.get("device", "CPU"))
-    compiled = core.compile_model(model, device)
+    compile_props: dict[str, Any] = {}
+    if job["precision"] == "fp32":
+        compile_props["INFERENCE_PRECISION_HINT"] = "f32"
+    elif job["precision"] == "fp16":
+        compile_props["INFERENCE_PRECISION_HINT"] = "f16"
+    compiled = core.compile_model(model, device, compile_props)
     infer_request = compiled.create_infer_request()
 
     input_names = [inp.get_any_name() for inp in model.inputs]
